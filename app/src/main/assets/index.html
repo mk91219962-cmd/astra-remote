@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Astra M3502 Remote</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #0d1117; color: #e6edf3; font-family: system-ui, sans-serif;
+    height: 100vh; width: 100vw; overflow: hidden; display: flex; flex-direction: column;
+  }
+
+  /* الشريط العلوي */
+  .top-bar {
+    height: 44px; background: #161b22; border-bottom: 1px solid #30363d;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  }
+  .btn-power { background: #da3633; color: #fff; font-weight: bold; padding: 6px 18px; border-radius: 20px; border: none; font-size: 13px; }
+  .btn-mute { background: #d29922; color: #000; font-weight: bold; padding: 6px 18px; border-radius: 20px; border: none; font-size: 13px; }
+  .top-controls { display: flex; gap: 6px; align-items: center; }
+  select, .btn-scan {
+    background: #21262d; color: #58a6ff; border: 1px solid #30363d;
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: bold;
+  }
+  .btn-scan.active { background: #238636; color: #fff; border-color: #2ea043; }
+
+  /* شريط الصيد السريع يظهر عند تفعيل البرمجة */
+  .scan-bar {
+    display: none; background: #1f2937; padding: 5px 12px; border-bottom: 1px solid #3b82f6;
+    align-items: center; justify-content: center; gap: 10px; font-size: 12px;
+  }
+  .scan-bar.show { display: flex; }
+  .scan-btn { background: #2563eb; color: #fff; border: none; padding: 4px 12px; border-radius: 6px; font-weight: bold; }
+  .hex-badge { background: #000; color: #4ade80; padding: 3px 8px; border-radius: 4px; font-family: monospace; font-size: 13px; }
+
+  /* جسم الريموت 3 أعمدة */
+  .remote-grid {
+    flex: 1; display: grid; grid-template-columns: 1.3fr 1.15fr 1fr; gap: 8px; padding: 8px; height: calc(100vh - 44px);
+  }
+  .panel {
+    background: #161b22; border: 1px solid #30363d; border-radius: 14px; padding: 8px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+
+  button { cursor: pointer; transition: transform 0.08s, filter 0.1s; }
+  button:active { transform: scale(0.93); filter: brightness(1.25); }
+  .armed { outline: 2px dashed #4ade80 !important; }
+
+  /* العمود الشمال: الوظائف والميديا والألوان */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .fn-btn {
+    background: #21262d; color: #c9d1d9; border: 1px solid #30363d; border-radius: 8px;
+    padding: 7px 2px; font-size: 10px; font-weight: 700; text-align: center;
+  }
+  .media-btn { background: #1f242c; color: #58a6ff; border: 1px solid #30363d; border-radius: 8px; padding: 7px 0; font-size: 13px; }
+  .long-pill {
+    display: grid; grid-template-columns: 1fr 1fr; background: #21262d; border: 1px solid #30363d;
+    border-radius: 20px; overflow: hidden;
+  }
+  .long-pill button { background: transparent; border: none; color: #e6edf3; padding: 6px 0; font-size: 11px; font-weight: bold; }
+  .long-pill button:first-child { border-right: 1px solid #30363d; }
+
+  .c-red { background: #da3633; color: #fff; border: none; }
+  .c-green { background: #238636; color: #fff; border: none; }
+  .c-yellow { background: #d29922; color: #000; border: none; }
+  .c-blue { background: #1f6feb; color: #fff; border: none; }
+
+  /* العمود اللي في النص: الكورة والزوايا */
+  .center-top, .center-bottom { display: flex; justify-content: space-between; }
+  .corner-btn {
+    background: #21262d; color: #f0f6fc; border: 1px solid #30363d; border-radius: 10px;
+    padding: 6px 12px; font-size: 11px; font-weight: bold;
+  }
+  .dpad-wrap { display: flex; justify-content: center; align-items: center; flex: 1; }
+  .dpad {
+    width: 156px; height: 156px; border-radius: 50%; background: #21262d; border: 2px solid #30363d;
+    position: relative; display: flex; justify-content: center; align-items: center;
+  }
+  .dpad-dir {
+    position: absolute; background: transparent; border: none; color: #e6edf3; font-size: 13px; font-weight: bold; padding: 10px;
+  }
+  .d-up { top: 2px; left: 50%; transform: translateX(-50%); }
+  .d-down { bottom: 2px; left: 50%; transform: translateX(-50%); }
+  .d-left { left: 4px; top: 50%; transform: translateY(-50%); }
+  .d-right { right: 4px; top: 50%; transform: translateY(-50%); }
+  .d-ok {
+    width: 58px; height: 58px; border-radius: 50%; background: #238636; color: #fff;
+    border: 2px solid #2ea043; font-weight: bold; font-size: 14px; z-index: 2;
+  }
+  .sat-audio { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+
+  /* العمود اليمين: الأرقام */
+  .num-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; height: 100%; }
+  .num-btn {
+    background: #21262d; color: #fff; border: 1px solid #30363d; border-radius: 10px;
+    font-size: 15px; font-weight: bold;
+  }
+  .num-special { background: #1c2128; color: #79c0ff; font-size: 11px; }
+</style>
+</head>
+<body>
+
+  <!-- الشريط العلوي -->
+  <div class="top-bar">
+    <button class="btn-power" data-key="POWER">⏻ POWER</button>
+    <div class="top-controls">
+      <select id="addrSelect" onchange="saveAddr()">
+        <option value="0x807F">ALi 1 (0x807F)</option>
+        <option value="0x00FF">ALi 2 (0x00FF)</option>
+        <option value="0x04FB">ALi 3 (0x04FB)</option>
+        <option value="0x40BF">ALi 4 (0x40BF)</option>
+      </select>
+      <button class="btn-scan" id="scanToggle" onclick="toggleScan()">🔧 برمجة الزراير</button>
+    </div>
+    <button class="btn-mute" data-key="MUTE">🔇 MUTE</button>
+  </div>
+
+  <!-- شريط اكتشاف الكود -->
+  <div class="scan-bar" id="scanBar">
+    <span>جرّب الكود:</span>
+    <button class="scan-btn" onclick="stepHex(-1)">- السابق</button>
+    <span class="hex-badge" id="currentHex">0x00</span>
+    <button class="scan-btn" onclick="stepHex(1)">التالي +</button>
+    <button class="scan-btn" style="background:#16a34a" onclick="testCurrentHex()">إرسال تاني</button>
+    <span style="color:#93c5fd">👈 لو استجاب دوس على الزرار تحت لحفظه</span>
+  </div>
+
+  <!-- الريموت 3 أعمدة -->
+  <div class="remote-grid">
+    
+    <!-- الشمال -->
+    <div class="panel">
+      <div class="grid-4">
+        <button class="fn-btn" data-key="ZOOM">ZOOM</button>
+        <button class="fn-btn" data-key="SUB">SUB</button>
+        <button class="fn-btn" data-key="TIMESHIFT">T.SHIFT</button>
+        <button class="fn-btn" data-key="SOURCE">SOURCE</button>
+        <button class="fn-btn" data-key="TVRADIO">TV/RAD</button>
+        <button class="fn-btn" data-key="TTX">TTX/CC</button>
+        <button class="fn-btn" data-key="FILELIST">FILES</button>
+        <button class="fn-btn" data-key="TIMER">TIMER</button>
+      </div>
+
+      <div class="grid-4">
+        <button class="media-btn" data-key="PLAY">▶</button>
+        <button class="media-btn" data-key="PAUSE">⏸</button>
+        <button class="media-btn" data-key="STOP">⏹</button>
+        <button class="media-btn" style="color:#f85149" data-key="REC">⏺</button>
+      </div>
+
+      <div class="long-pill">
+        <button data-key="REW">⏪ تأخير</button>
+        <button data-key="FF">تقديم ⏩</button>
+      </div>
+
+      <div class="long-pill">
+        <button data-key="PREV">⏮ السابق</button>
+        <button data-key="NEXT">التالي ⏭</button>
+      </div>
+
+      <div class="grid-4">
+        <button class="fn-btn c-red" data-key="RED">أحمر</button>
+        <button class="fn-btn c-green" data-key="GREEN">أخضر</button>
+        <button class="fn-btn c-yellow" data-key="YELLOW">أصفر</button>
+        <button class="fn-btn c-blue" data-key="BLUE">أزرق</button>
+      </div>
+    </div>
+
+    <!-- النص -->
+    <div class="panel">
+      <div class="center-top">
+        <button class="corner-btn" data-key="MENU">MENU</button>
+        <button class="corner-btn" style="color:#ff7b72" data-key="EXIT">EXIT</button>
+      </div>
+
+      <div class="dpad-wrap">
+        <div class="dpad">
+          <button class="dpad-dir d-up" data-key="UP">▲ CH+</button>
+          <button class="dpad-dir d-down" data-key="DOWN">▼ CH-</button>
+          <button class="dpad-dir d-left" data-key="LEFT">◀ V-</button>
+          <button class="dpad-dir d-right" data-key="RIGHT">V+ ▶</button>
+          <button class="d-ok" data-key="OK">OK</button>
+        </div>
+      </div>
+
+      <div class="center-bottom">
+        <button class="corner-btn" data-key="EPG">EPG</button>
+        <button class="corner-btn" data-key="INFO">INFO</button>
+      </div>
+
+      <div class="sat-audio">
+        <button class="fn-btn" style="color:#58a6ff" data-key="SAT">🛰️ SAT</button>
+        <button class="fn-btn" style="color:#3fb950" data-key="AUDIO">🔊 AUDIO</button>
+      </div>
+    </div>
+
+    <!-- اليمين -->
+    <div class="panel">
+      <div class="num-grid">
+        <button class="num-btn" data-key="1">1</button>
+        <button class="num-btn" data-key="2">2</button>
+        <button class="num-btn" data-key="3">3</button>
+        <button class="num-btn" data-key="4">4</button>
+        <button class="num-btn" data-key="5">5</button>
+        <button class="num-btn" data-key="6">6</button>
+        <button class="num-btn" data-key="7">7</button>
+        <button class="num-btn" data-key="8">8</button>
+        <button class="num-btn" data-key="9">9</button>
+        <button class="num-btn num-special" data-key="RECALL">RECALL</button>
+        <button class="num-btn" data-key="0">0</button>
+        <button class="num-btn num-special" data-key="FAV">FAV</button>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  // جدول أكواد معالج ALi M3502 القياسي
+  const DEFAULT_CODES = {
+    POWER: "0x0A", MUTE: "0x10",
+    "1": "0x01", "2": "0x02", "3": "0x03",
+    "4": "0x04", "5": "0x05", "6": "0x06",
+    "7": "0x07", "8": "0x08", "9": "0x09",
+    RECALL: "0x0C", "0": "0x00", FAV: "0x1E",
+    MENU: "0x1A", EXIT: "0x1B", EPG: "0x19", INFO: "0x1D",
+    UP: "0x0B", DOWN: "0x0E", LEFT: "0x14", RIGHT: "0x15", OK: "0x1C",
+    SAT: "0x17", AUDIO: "0x18",
+    ZOOM: "0x42", SUB: "0x43", TIMESHIFT: "0x47", SOURCE: "0x46",
+    TVRADIO: "0x0F", TTX: "0x44", FILELIST: "0x48", TIMER: "0x49",
+    PLAY: "0x54", PAUSE: "0x55", STOP: "0x56", REC: "0x57",
+    REW: "0x58", FF: "0x59", PREV: "0x5A", NEXT: "0x5B",
+    RED: "0x50", GREEN: "0x51", YELLOW: "0x52", BLUE: "0x53"
+  };
+
+  let keyMap = JSON.parse(localStorage.getItem("astra_keymap")) || { ...DEFAULT_CODES };
+  let scanMode = false;
+  let scanVal = 0;
+
+  const savedAddr = localStorage.getItem("astra_addr");
+  if (savedAddr) document.getElementById("addrSelect").value = savedAddr;
+
+  function saveAddr() {
+    localStorage.setItem("astra_addr", document.getElementById("addrSelect").value);
+  }
+
+  function transmit(cmdHex) {
+    const addr = document.getElementById("addrSelect").value;
+    if (window.AndroidIR) {
+      window.AndroidIR.sendNEC(addr, cmdHex);
+    }
+  }
+
+  function toggleScan() {
+    scanMode = !scanMode;
+    document.getElementById("scanToggle").classList.toggle("active", scanMode);
+    document.getElementById("scanBar").classList.toggle("show", scanMode);
+    document.querySelectorAll("[data-key]").forEach(btn => btn.classList.toggle("armed", scanMode));
+    if (scanMode) testCurrentHex();
+  }
+
+  function stepHex(dir) {
+    scanVal = (scanVal + dir + 256) % 256;
+    testCurrentHex();
+  }
+
+  function testCurrentHex() {
+    const hex = "0x" + scanVal.toString(16).toUpperCase().padStart(2, "0");
+    document.getElementById("currentHex").textContent = hex;
+    transmit(hex);
+  }
+
+  document.querySelectorAll("[data-key]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-key");
+      if (scanMode) {
+        const hex = "0x" + scanVal.toString(16).toUpperCase().padStart(2, "0");
+        keyMap[key] = hex;
+        localStorage.setItem("astra_keymap", JSON.stringify(keyMap));
+        btn.style.background = "#16a34a";
+        setTimeout(() => btn.style.background = "", 300);
+      } else {
+        transmit(keyMap[key] || "0x00");
+      }
+    });
+  });
+</script>
+</body>
+</html>
