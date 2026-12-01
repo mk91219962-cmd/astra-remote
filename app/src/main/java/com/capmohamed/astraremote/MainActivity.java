@@ -59,13 +59,19 @@ public class MainActivity extends Activity {
         pulses[idx++] = 9000;
         pulses[idx++] = 4500;
 
-        int cmdInv = (~command) & 0xFF;
-        long fullFrame = (((long) (address & 0xFFFF)) << 16) | (((long) (command & 0xFF)) << 8) | cmdInv;
+        // Standard NEC LSB-first bit order
+        int[] bytes = new int[] {
+            (address >> 8) & 0xFF,
+            address & 0xFF,
+            command & 0xFF,
+            (~command) & 0xFF
+        };
 
-        for (int i = 31; i >= 0; i--) {
-            pulses[idx++] = 560;
-            long bit = (fullFrame >> i) & 1L;
-            pulses[idx++] = (bit == 1L) ? 1690 : 560;
+        for (int b : bytes) {
+            for (int bit = 0; bit < 8; bit++) {
+                pulses[idx++] = 560;
+                pulses[idx++] = (((b >> bit) & 1) == 1) ? 1690 : 560;
+            }
         }
 
         // Stop bit
