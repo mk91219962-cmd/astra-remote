@@ -247,7 +247,12 @@
   function transmit(cmdHex) {
     const addr = document.getElementById("addrSelect").value;
     if (window.AndroidIR) {
-      window.AndroidIR.sendNEC(addr, cmdHex);
+      if (typeof window.AndroidIR.sendBT === "function") {
+        window.AndroidIR.sendBT(`${addr},${cmdHex}`);
+      }
+      if (typeof window.AndroidIR.sendNEC === "function") {
+        window.AndroidIR.sendNEC(addr, cmdHex);
+      }
     }
   }
 
